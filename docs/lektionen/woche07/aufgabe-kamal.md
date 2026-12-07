@@ -179,7 +179,7 @@ image: m324/backend
 ```terraform title="terraform/main.tf"
 # INFO : https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/ecr_repository
 resource "aws_ecr_repository" "myecr_backend" {
-  name                 = "m324/backend
+  name                 = "m324/backend"
   image_tag_mutability = "MUTABLE"
   force_delete         = true
   encryption_configuration {

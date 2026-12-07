@@ -79,7 +79,7 @@ flowchart TD
 
 # Deployment mit Kamal (local Registry)
 
-````mermaid width=730px
+```mermaid width=730px
 flowchart TD
 
     subgraph GitHubAction - deploy.yml
