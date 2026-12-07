@@ -367,3 +367,14 @@ server.get(
 Die Route `/up` muss vor der Wildcard Route `**` gesetzt werden!
 
 :::
+
+### Zweiter Container
+
+Sofern ein zweiter Container deployet werden soll, kann die Datei
+`.github/workflows/deploy.yml` kopiert und umbenannt werden. Danach müssen in
+den jeweiligen Dateien die Pfade angepasst werden.
+
+- `.github/workflows/deploy-backend.yml`
+- `.github/workflows/deploy-frontend.yml`
+
+Falls  Ordner Kamal ebenfalls 

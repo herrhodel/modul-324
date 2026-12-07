@@ -91,8 +91,8 @@ GitHub Action aus, sodass es garantiert überall funktioniert.
 ## Kamal für mehrere Container
 
 Jedes Dockerfile, das als Image mit Kamal deployet werden soll benötigt ein
-eigenes Kamal `deploy.yml`. Wenn nun mehrere Images Deployen werden sollen,
-kann man dies auf zwei Arten bewerkstelligen.
+eigenes Kamal `deploy.yml`. Wenn nun mehrere Images Deployen werden sollen, kann
+man dies auf zwei Arten bewerkstelligen.
 
 Bei beiden Arten muss jedoch `kamal deploy` für das jeweilige Image separat
 ausgeführt werden.
@@ -116,4 +116,114 @@ Bei dieser Version muss in der Action dem Befehl `kamal deploy` den Parameter
 ```bash
 kamal deploy --config-file config/deploy-frontend.yml
 kamal deploy --config-file config/deploy-backend.yml
+```
+
+### Konfiguration
+
+#### Service Name
+
+Der name vom Service (Container) wird unter dem Key `service: service-name`
+definiert. Diese muss mit dem `LABEL service=service-name` übereinstimmen.
+Natürlich müssen die zwei Services einen eigenen Namen besitzen.
+
+```yaml title="kamal/config/deploy-frontend.yml"
+service: frontend
+```
+
+```yaml title="kamal/config/deploy-backend.yml"
+service: backend
+```
+
+```Dockerfile title="frontend/Dockerfile"
+LABEL service=frontend
+```
+
+```Dockerfile title="backend/Dockerfile"
+LABEL service=backend
+```
+
+#### Image name und Elastic Container Registry
+
+Der Image-Name bezieht sich auf die Elastic Container Registry in AWS. Siehe
+`name = "m324/service-name"` im `terraform/main.tf`.
+
+```yaml title="kamal/config/deploy-frontend.yml"
+image: m324/frontend
+```
+
+```terraform title="terraform/main.tf"
+# INFO : https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/ecr_repository
+resource "aws_ecr_repository" "myecr_frontend" {
+  name                 = "m324/frontend"
+  image_tag_mutability = "MUTABLE"
+  force_delete         = true
+  encryption_configuration {
+    encryption_type = "KMS"
+  }
+  image_scanning_configuration {
+    scan_on_push = true
+  }
+  tags = {
+    App = "myapp"
+  }
+}
+```
+
+Wenn also ein weiteres Image nach AWS deployet werden will, muss im
+`terraform/main.tf` eine weitere Elastic Container Registry erstellt werden.
+
+```yaml title="kamal/config/deploy-backend.yml"
+image: m324/backend
+```
+
+```terraform title="terraform/main.tf"
+# INFO : https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/ecr_repository
+resource "aws_ecr_repository" "myecr_backend" {
+  name                 = "m324/backend
+  image_tag_mutability = "MUTABLE"
+  force_delete         = true
+  encryption_configuration {
+    encryption_type = "KMS"
+  }
+  image_scanning_configuration {
+    scan_on_push = true
+  }
+  tags = {
+    App = "myapp"
+  }
+}
+```
+
+#### Routing
+
+Die beiden Images werden auf denselben Server deployet. Damit diese einzel
+geroutet werden können, muss das "Path based routing" angepasst werden. So wird
+z.B. unter `/api` das Backend abgesprochen und unter `/` das Frontend.
+
+- https://kamal-deploy.org/docs/configuration/proxy/#path-based-routing
+
+```yaml title="kamal/config/deploy-backend.yml"
+proxy:
+  host: <%= ENV.fetch('KAMAL_SERVER_IP') %>
+  app_port: 80
+  path_prefix: /api
+  healthcheck:
+    path: /up
+    interval: 2
+    timeout: 2
+# Seten von Environm
+```
+
+```yaml title="kamal/config/deploy-frontend.yml"
+proxy:
+  host: <%= ENV.fetch('KAMAL_SERVER_IP') %>
+  app_port: 80
+  // highlight-start
+  path_prefix: /
+  // highlight-start
+  healthcheck:
+    path: /up
+    interval: 2
+    timeout: 2
+# Seten von Environm
 ```
