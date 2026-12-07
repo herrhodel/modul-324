@@ -87,3 +87,33 @@ GitHub Action aus, sodass es garantiert überall funktioniert.
 - https://github.com/herrhodel/modul-324-muster/blob/main/.github/workflows/aws-infrastructure.yml#L80-L96
 
 :::
+
+## Kamal für mehrere Container
+
+Jedes Dockerfile, das als Image mit Kamal deployet werden soll benötigt ein
+eigenes Kamal `deploy.yml`. Wenn nun mehrere Images Deployen werden sollen,
+kann man dies auf zwei Arten bewerkstelligen.
+
+Bei beiden Arten muss jedoch `kamal deploy` für das jeweilige Image separat
+ausgeführt werden.
+
+### Jede App hat einen eigenen Kamal Ordner
+
+- /backend/kamal/config/deploy.yml
+- /frontend/kamal/config/deploy.yml
+
+Bei dieser Version muss in der Action `kamal deploy` im jeweiligen Ordner
+ausgeführt werden.
+
+### Der globale Kamal Ordner hat zwei deploy.yml
+
+- /kamal/config/deploy-frontend.yml
+- /kamal/config/deploy-backend.yml
+
+Bei dieser Version muss in der Action dem Befehl `kamal deploy` den Parameter
+`--config-file` mitgegeben werden.
+
+```bash
+kamal deploy --config-file config/deploy-frontend.yml
+kamal deploy --config-file config/deploy-backend.yml
+```
